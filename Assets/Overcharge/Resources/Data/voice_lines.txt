@@ -1,0 +1,65 @@
+in_1|murdoc|Sektör sıfır bir. Deniz, tuz ve elektrik kokan şehir. Herkes güneşin batışını izlemeye gelir buraya.
+in_2|murdoc|Ben hatların başındaki adamdım. Murdoc. Ege Elektrik, saha ekibi. Üç gün öncesine kadar.
+in_3|kivilcim|Murdoc, hattı bırak! Halka aşırı yükleniyor! Murdoc, cevap ver!
+in_4|murdoc|Yetmiş iki bin volt. Ölmem gerekiyordu.
+in_5|murdoc|Ama şehir karardı. Ben yandım.
+in_6|kivilcim|Nabzın yok, ama sinyalin var. Murdoc, sen hattın kendisi olmuşsun.
+in_7|murdoc|Kablo Çetesi sokakları bölüştü. Karanlığı satıyorlar.
+in_8|kivilcim|Sekiz bölge, sekiz trafo merkezi. Işığı geri getirebilirsin. Ya da hepsini yakabilirsin.
+oc_1|murdoc|Bu güç, benim mi?
+oc_2|kivilcim|Şehrin yarısı senin nabzınla atıyor. Dikkat et Murdoc.
+mk_1|makara|Elektrikçi. Evet, sana diyorum. Bu şehir karanlıkta daha itaatkâr.
+mk_2|makara|Her kablonun bir ucu bende. Çekersem, herkes düşer.
+mk_3|murdoc|O zaman öbür ucunu ben tutarım. Görelim, kim önce çarpılır.
+bs_1|makara|Demek geldin. Ben yalıtımlıyım Murdoc. Sen bana işlemezsin.
+bs_2|murdoc|Yalıtım da bir yere kadar dayanır.
+bs_3|makara|O zaman gel, sigortanı attırayım.
+eg_1|murdoc|Işıklar bir bir yandı. Kimse kimin yaptığını sormadı. Sormasınlar.
+eg_2|hatice|Bu şehir seni unutmaz Murdoc. Ben unutturmam.
+eg_3|murdoc|Hat açık. Ben buradayım.
+eb_1|murdoc|Karanlık kimsenin değildi. Artık benim.
+eb_2|kivilcim|Ne yaptın sen? Murdoc, ne yaptın?
+eb_3|murdoc|Şehir nefes almak istiyorsa, önce bana soracak.
+tu_1|kivilcim|Duyuyor musun? Ben Kıvılcım. Kulaklığın hâlâ çalışıyor, bu iyi haber. Çatının kenarına yürü.
+tu_2|kivilcim|Duvarlara tırmanabilirsin. Statik yük parmaklarını pervaza yapıştırıyor. Dene bakalım.
+tu_3|kivilcim|Şimdi atla ve zıplama tuşunu bırakma. Avuçlarındaki yük seni havada tutar.
+tu_4|kivilcim|Yüksek gerilim hattını görüyor musun? Üstüne in. Seni çarpmaz, taşır.
+tu_5|kivilcim|Enerjin azalıyor. Bir trafoya yaklaş ve yükü içine çek.
+tu_6|kivilcim|Kablo Çetesi! Aşağıdalar. Neler yapabildiğini göster onlara.
+tu_7|kivilcim|Aşırı yüklendin! Bırak gitsin Murdoc!
+tu_8|kivilcim|Harikaydı. Şehirde seninle konuşmak isteyenler var. Haritana işaretledim. Onlarla kendi cümlelerinle konuş, gerçekten dinliyorlar.
+rd_twist1|kivilcim|Murdoc, plan değişti. Telsizi dinle.
+rd_twist2|kivilcim|Dur, bir şeyler ters. Yeni bilgi geliyor.
+rd_twist3|kivilcim|Hat karıştı. Bunu duyman lazım.
+rd_done1|kivilcim|İş tamam. Şehir bunu hatırlayacak.
+rd_done2|kivilcim|Güzel işti. Işıklar sana göz kırpıyor.
+rd_fail|kivilcim|Kaybettik. Nefes al, tekrar deneriz.
+rd_reinf|kivilcim|Dikkat et, çete takviye gönderiyor.
+rd_lit|kivilcim|Bölgenin ışıkları geri geldi. Şuna bak!
+rd_dark|kivilcim|Bölge karardı. Çete buna bayılacak.
+rd_low|kivilcim|Enerjin kritik. Bir trafo bul.
+rd_good|kivilcim|Çocuklar duvarlara adını yazıyor. İyi anlamda yani.
+rd_bad|kivilcim|İnsanlar senden kaçıyor Murdoc. Adını fısıltıyla söylüyorlar.
+rd_water|kivilcim|Sudan uzak dur! Kısa devre yaparsın.
+rd_free|kivilcim|Bu bölgede çete kalmadı. Temiz iş.
+gr_derya1|derya|Hayırdır elektrikçi? Deniz bugün gergin, sen de öylesin.
+gr_derya2|derya|Yine mi sen? Halatı bırak, konuşalım.
+gr_zeki1|zeki|Gel çırak, gel. Ellerin hâlâ cızırdıyor mu?
+gr_zeki2|zeki|Kabloya saygı duyacaksın. Söyle bakalım, ne lazım?
+gr_selin1|selin|Üç metreden fazla yaklaşma, cihazlarım bozuluyor. Anlat.
+gr_selin2|selin|Verilerin inanılmaz Murdoc. Ama vaktim az.
+gr_tahsin1|tahsin|Seni tutuklamam lazım. Ama önce bir dinleyeyim.
+gr_tahsin2|tahsin|Komiser Tahsin. Lafı uzatma.
+gr_hatice1|hatice|Gel kardeşim, gel. Yemek yedin mi sen?
+gr_hatice2|hatice|Elektrikler gitti mi dua ederim. Şimdi sana ediyorum.
+gr_kivilcim1|kivilcim|Demek yüz yüze. Telsizde daha uzun görünüyordun.
+gr_kivilcim2|kivilcim|Çabuk konuş, çete frekans tarıyor.
+gr_rifat1|rifat|Murdoc. Eski çalışanım. Tazminatını konuşmaya mı geldin?
+gr_rifat2|rifat|Her şeyin bir fiyatı var. Senin de.
+gr_cemo1|cemo|Çeteden çıktım ben! Yemin ederim. Vurma.
+gr_cemo2|cemo|Makara nerede saklanır, bilirim. Ama bedava değil.
+en_1|thug|Elektrikçi burada! Yakalayın!
+en_2|thug|Kabloları koruyun!
+en_3|thug|Lastik eldivenleri takın!
+en_4|welder|Seni kaynatırım!
+en_5|thug|Kaçıyor! Çatıya çıktı!

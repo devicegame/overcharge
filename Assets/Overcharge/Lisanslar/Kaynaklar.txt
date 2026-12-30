@@ -1,0 +1,31 @@
+PROJECT: OVERCHARGE - KULLANILAN ÜCRETSİZ KAYNAKLAR
+
+Karakter modelleri ve dokuları
+  Microsoft Rocketbox Avatar Library, Copyright (c) 2020 Microsoft, MIT lisansı
+  https://github.com/microsoft/Microsoft-Rocketbox
+  Metin: Microsoft-Rocketbox-MIT.txt
+  Değişiklik: Kemik yapısı ve dokular oyunun kendi biçimine çevrildi, bazı kıyafetler yeniden boyandı.
+
+Hareket yakalama
+  Carnegie Mellon University Graphics Lab Motion Capture Database
+  http://mocap.cs.cmu.edu
+  BVH dönüşümü: Bruce Hahne (cgspeed.com), kopya: https://github.com/una-dinosauria/cmu-mocap
+  "The data used in this project was obtained from mocap.cs.cmu.edu.
+   The database was created with funding from NSF EIA-0196217."
+  Değişiklik: Kırpıldı, döngüye alındı ve oyunun iskeletine aktarıldı.
+
+Türkçe seslendirme
+  Piper TTS sesleri: tr_TR-fettah-medium, tr_TR-fahrettin-medium
+  Ses veri kümesi: https://github.com/NabuCasa/voice-datasets (CC0)
+
+Yazı tipleri (SIL Open Font License 1.1)
+  Barlow, Barlow Condensed, Big Shoulders Display: oyunun arayüzünde
+  Lobster, Rubik Wet Paint: tabela ve duvar yazısı görsellerinde
+  Metin: Yazi-Tipleri-OFL.txt
+
+Bu proje için üretilenler
+  Şehir geometrisi, yüzey dokuları, gökyüzü, deniz, efekt görselleri, logo, tabelalar,
+  ses efektleri, müzik, shader'lar ve kodun tamamı.
+
+Yapay zekâ
+  LM Studio ayrı bir programdır, oyunla birlikte gelmez. Yüklediğin modelin kendi lisansı geçerlidir.

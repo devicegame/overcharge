@@ -1,0 +1,93 @@
+// Entry point: window, main loop, adaptive picture size, error messages. The game itself is the unchanged C# code of the Unity project.
+using System; using System.Collections.Generic; using System.Diagnostics; using System.Globalization; using System.IO; using System.IO.Compression; using System.Linq; using System.Runtime.InteropServices; using System.Text; using OpenTK.Graphics.OpenGL4; using OpenTK.Windowing.Common; using OpenTK.Windowing.Common.Input; using OpenTK.Windowing.Desktop; using OpenTK.Windowing.GraphicsLibraryFramework; using UnityEngine; using Overcharge; using Cursor = UnityEngine.Cursor;
+using V2 = OpenTK.Mathematics.Vector2i;
+
+public static class App
+{
+    public static bool Echo, Test; public static int W = 1280, H = 720; static NativeWindow win; static bool full = true; const string Title = "Project: Overcharge"; static readonly bool Windows = OperatingSystem.IsWindows();
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int MessageBoxW(IntPtr h, string t, string c, uint f); [DllImport("kernel32.dll")] static extern uint SetThreadExecutionState(uint f);
+    static void Say(string s) { Sim.Log(s); Console.Error.WriteLine(s); if (Windows && !Test) MessageBoxW(IntPtr.Zero, s, Title, 0x10 | 0x10000); }
+    public static string Clip { get { try { return win.ClipboardString; } catch (Exception) { return ""; } } set { try { win.ClipboardString = value; } catch (Exception) { } } }
+    static string Env(string n) => Environment.GetEnvironmentVariable(n) ?? ""; static float EnvF(string n, float d) => float.TryParse(Env(n), NumberStyles.Float, CultureInfo.InvariantCulture, out float f) ? f : d;
+
+    [STAThread]
+    public static int Main()
+    {
+        CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = CultureInfo.InvariantCulture; Echo = Env("OC_KONUS") != ""; Test = Env("OC_OTO") + Env("OC_BOT") != ""; string d = Env("OC_DIZIN"); if (d == "") d = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.Create), "ProjectOvercharge"); Sim.Open(d); Sim.Log(Title + " | " + Environment.OSVersion + " | " + Environment.ProcessorCount + " çekirdek");
+        AppDomain.CurrentDomain.UnhandledException += (s, e) => Sim.Log("beklenmeyen hata: " + e.ExceptionObject);
+        try { if (!Pak.Open()) { Say("Oyun verisi bulunamadı. Dosya yarım inmiş olabilir; yeniden indirmeyi dene."); return 2; } if (!Window()) return 3; Run(); return 0; }
+        catch (Exception e) { Sim.Log("çöktü: " + e); Say("Oyun beklenmedik bir hatayla kapandı.\n\n" + e.Message.Split('\n')[0] + "\n\nAyrıntı: " + Path.Combine(d, "gunluk.txt")); return 1; }
+        finally { try { Mixer.Stop(); } catch (Exception) { } }
+    }
+    static bool Window()
+    {
+        if (Windows) { NativeLibrary.TryLoad("nvapi64.dll", out _); try { SetThreadExecutionState(0x80000003); } catch (Exception) { } } full = PlayerPrefs.GetInt("oc_tam", 1) == 1 && Env("OC_PENCERE") == ""; var sz = Env("OC_PENCERE").Split('x'); if (sz.Length == 2) { W = int.Parse(sz[0]); H = int.Parse(sz[1]); } string why = ""; var ic = Pak.Find("ek/ikon.rgba"); GLFWProvider.SetErrorCallback((c, t) => { why = c + ": " + t; Sim.Log("GLFW " + why); }); GLFWProvider.EnsureInitialized(); if (Probe()) win = new NativeWindow(new NativeWindowSettings { API = ContextAPI.OpenGL, APIVersion = new Version(4, 5), Profile = ContextProfile.Core, Flags = ContextFlags.ForwardCompatible | (Echo ? ContextFlags.Debug : 0), Title = Title, ClientSize = new V2(W, H), StartVisible = false, StartFocused = true, DepthBits = 0, StencilBits = 0, AlphaBits = 0, NumberOfSamples = 0, Vsync = VSyncMode.On, Icon = ic == null ? null : new WindowIcon(new OpenTK.Windowing.Common.Input.Image(64, 64, ic.Read())) });
+        if (win == null) { Say("Ekran kartı OpenGL 4.5 desteği vermiyor ya da sürücüsü eksik.\n\nNVIDIA, AMD veya Intel sitesinden güncel ekran kartı sürücüsünü kurup yeniden dene.\n\n(" + why + ")"); return false; }
+        Inp.Bind(win); Mode(); win.IsVisible = true; win.Focus(); if (Env("OC_VSYNC") == "0" || Test) win.VSync = VSyncMode.Off; return true;
+    }
+    static unsafe bool Probe() { GLFW.DefaultWindowHints(); GLFW.WindowHint(WindowHintBool.Visible, false); GLFW.WindowHint(WindowHintClientApi.ClientApi, ClientApi.OpenGlApi); GLFW.WindowHint(WindowHintInt.ContextVersionMajor, 4); GLFW.WindowHint(WindowHintInt.ContextVersionMinor, 5); GLFW.WindowHint(WindowHintOpenGlProfile.OpenGlProfile, OpenGlProfile.Core); GLFW.WindowHint(WindowHintBool.OpenGLForwardCompat, true); var p = GLFW.CreateWindow(64, 64, Title, null, null); if (p == null) return false; GLFW.DestroyWindow(p); GLFW.DefaultWindowHints(); return true; }
+    /// <summary>Borderless full screen on the monitor the window is on, or a normal window.</summary>
+    static void Mode() { var m = Monitors.GetMonitorFromWindow(win); var a = m.ClientArea; if (full) { win.WindowBorder = WindowBorder.Hidden; win.ClientLocation = a.Min; win.ClientSize = new V2(a.Size.X, a.Size.Y); } else { win.WindowBorder = WindowBorder.Resizable; int w = Env("OC_PENCERE") != "" ? W : a.Size.X * 3 / 4, h = Env("OC_PENCERE") != "" ? H : a.Size.Y * 3 / 4; win.ClientSize = new V2(w, h); win.ClientLocation = new V2(a.Min.X + (a.Size.X - w) / 2, a.Min.Y + (a.Size.Y - h) / 2); } Size(); }
+    static void Size() { var s = win.FramebufferSize; W = Math.Max(1, s.X); H = Math.Max(1, s.Y); UnityEngine.Screen.width = W; UnityEngine.Screen.height = H; float k = MathF.Pow(2, Mathf.Lerp(MathF.Log2(W / 1920f), MathF.Log2(H / 1080f), .6f)); Sim.canvas = new UnityEngine.Vector2(W / k, H / k); }
+
+    static readonly int[] q = new int[4]; static int qi, qn; static double gpu; static float hold; static int step, bounce, ownQ = -1; static readonly float[] steps = { 1, .85f, .72f, .6f, .5f }; static float slow; static bool auto_;
+    /// <summary>Lowers the 3D picture size when the graphics card needs longer than a frame, raises it again when there is room.</summary>
+    static void Adapt(float dt)
+    {
+        if (qn >= 4) { GL.GetQueryObject(q[qi], GetQueryObjectParam.QueryResultAvailable, out int ok); if (ok != 0) { GL.GetQueryObject(q[qi], GetQueryObjectParam.QueryResult, out long ns); double ms = ns / 1e6; if (ms < .01 && dt > .03f) ms = dt * 1000; /* driver without a working timer */ gpu = gpu == 0 ? ms : gpu * .92 + ms * .08; } } if (Env("OC_OLCEK") != "") { Gfx.Scale = EnvF("OC_OLCEK", 1); return; } if (Game.I == null || Game.I.mode == Game.Mode.Loading) { hold = 1.5f; gpu = 0; return; } hold -= dt; if (hold > 0 || gpu == 0) return;
+        if (gpu > 15.5 && step < steps.Length - 1) { step += gpu > 26 && step < steps.Length - 2 ? 2 : 1; hold = 1.2f; gpu = 0; bounce++; } else if (gpu < 8.5 && step > 0 && bounce < 6) { step--; hold = 4; gpu = 0; } else { if (step == steps.Length - 1 && gpu > 24) slow += dt; else slow = 0; hold = 0; } Gfx.Scale = steps[step];
+        if (slow > 4 && auto_ && Settings.Quality > 0) { slow = 0; ownQ = --Settings.Quality; Settings.Apply(); Settings.Save(); gpu = 0; hold = 2; step = 2; bounce = 0; Sim.Log("kalite düşürüldü: " + Settings.Quality); }
+    }
+    static readonly Stopwatch sw = Stopwatch.StartNew(); static bool focus = true; static double rep, tGame, tDraw; static int fr;
+    /// <summary>One turn of the game: input, interface events, scripts, sound, picture.</summary>
+    public static void Step(float ud, bool draw)
+    {
+        double now = sw.Elapsed.TotalSeconds; Sim.real += ud; Time.unscaledDeltaTime = ud; Time.unscaledTime = (float)Sim.real; Time.deltaTime = ud * Time.timeScale; Time.time += Time.deltaTime; Time.frameCount++;
+        if (focus != win.IsFocused) { focus = win.IsFocused; if (!focus && !Test && Game.Control && !Cine.Playing) { Game.I.Menu.Go("pause", "pause"); Game.I.RefreshCursor(); } } Inp.Lock(); Inp.Frame(); try { Inp.Ui(); } catch (Exception e) { Sim.Bad("exception: " + e); } if (Settings.Quality != ownQ) { ownQ = Settings.Quality; auto_ = false; PlayerPrefs.SetInt("oc_oto", 0); step = 0; bounce = 0; }
+        for (int i = 0; i < Sim.monos.Count; i++) try { Sim.monos[i].Tick(); } catch (Exception e) { Sim.Bad("exception: " + e); } for (int i = 0; i < Sim.cos.Count;) { bool more = false; try { more = Sim.cos[i].e.MoveNext(); } catch (Exception e) { Sim.Bad("exception: " + e); } if (more) i++; else Sim.cos.RemoveAt(i); } Inp.Clear(); Mixer.Tick(); if (Mixer.Manual) Mixer.Pull(ud); Gfx.Q = Settings.Quality; Gfx.Pump(Game.I.mode == Game.Mode.Loading ? 24 << 20 : 5 << 20); tGame += sw.Elapsed.TotalSeconds - now; if (!draw) return;
+        double t1 = sw.Elapsed.TotalSeconds; var cam = Camera.main; Adapt(ud); GL.BeginQuery(QueryTarget.TimeElapsed, q[qi]); try { if (Game.I == null || Game.I.mode == Game.Mode.Loading) { GL.BindFramebuffer(FramebufferTarget.Framebuffer, 0); GL.Viewport(0, 0, W, H); GL.ClearColor(0, 0, 0, 1); GL.Clear(ClearBufferMask.ColorBufferBit); } else if (!Test || Script.Full) { Gfx.Frame(cam, W, H); Gfx.Finish(cam); } UiDraw.Draw(W, H); } finally { GL.EndQuery(QueryTarget.TimeElapsed); } qi = (qi + 1) % 4; qn++; fr++; tDraw += sw.Elapsed.TotalSeconds - t1; if (Test) Script.After(); win.Context.SwapBuffers(); var er = GL.GetError(); if (er != OpenTK.Graphics.OpenGL4.ErrorCode.NoError) Sim.Bad("warning: GL " + er);
+        if (now > rep) { if (fr > 1 && !(Test && !Script.Always)) Sim.Log($"kare {fr / Math.Max(.01, now - rep + 20):0.0}/sn, oyun {tGame * 1000 / fr:0.0} ms, çizim hazırlığı {tDraw * 1000 / fr:0.0} ms (sahne {Gfx.tCpu * 1000 / fr:0.0}), ekran kartı {gpu:0.0} ms, ölçek {Gfx.Scale:0.00}, {Gfx.Draws} çizim/{Gfx.Batches} grup, {Gfx.Tris / 1000}k üçgen, ses {Mixer.info}"); rep = now + 20; fr = 0; tGame = tDraw = Gfx.tCpu = 0; }
+    }
+    /// <summary>Draws the present state once and stores it; used by the self test.</summary>
+    public static void Snap(string f) { var cam = Camera.main; Gfx.Q = Settings.Quality; Gfx.Scale = EnvF("OC_OLCEK", 1); for (int i = 0; i < 1; i++) { Gfx.Frame(cam, W, H); Gfx.Finish(cam); UiDraw.Draw(W, H); } Script.Png(f, Gfx.Grab(W, H), W, H); Sim.Log($"foto {f} {Gfx.Draws}/{Gfx.Batches} {Gfx.Tris / 1000}k"); win.Context.SwapBuffers(); var er = GL.GetError(); if (er != OpenTK.Graphics.OpenGL4.ErrorCode.NoError) Sim.Bad("warning: GL " + er); }
+    static DebugProc Dbg;
+    static void Run()
+    {
+        void Splash(float k) { NativeWindow.ProcessWindowEvents(false); Size(); GL.BindFramebuffer(FramebufferTarget.Framebuffer, 0); UiDraw.Splash(W, H, k); win.Context.SwapBuffers(); }
+        if (Echo) { Dbg = (src, t, id, sev, len, m, u) => { if (t == DebugType.DebugTypeError) Sim.Bad("warning: GL " + t + " " + Marshal.PtrToStringAnsi(m, len) + "\n" + (t == DebugType.DebugTypeError ? Environment.StackTrace : "")); }; GL.Enable(EnableCap.DebugOutput); GL.Enable(EnableCap.DebugOutputSynchronous); GL.DebugMessageCallback(Dbg, IntPtr.Zero); } UiDraw.Init(); Splash(0); Gfx.Init(k => Splash(k * .5f)); Mixer.Manual = Env("OC_BOT") != ""; Mixer.Start(); Gfx.Preload(); GL.GenQueries(4, q); if (!PlayerPrefs.HasKey("oc_qual")) { string v = Gfx.Vendor.ToLowerInvariant(); bool soft = v.Contains("llvmpipe") || v.Contains("softpipe") || v.Contains("gdi"), weak = v.Contains("intel") && !v.Contains("arc") || v.Contains("radeon(tm) graphics") || v.Contains("radeon graphics") || v.Contains("vega"); PlayerPrefs.SetInt("oc_qual", soft ? 0 : weak ? 1 : 2); PlayerPrefs.SetInt("oc_oto", 1); } auto_ = PlayerPrefs.GetInt("oc_oto", 0) == 1;
+        Film.Hook(); System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.SustainedLowLatency; new GameObject("Overcharge").AddComponent<Game>(); if (Env("OC_KALITE") != "") Settings.Quality = (int)EnvF("OC_KALITE", 2); ownQ = Settings.Quality; Credits(); double last = sw.Elapsed.TotalSeconds; float fix = EnvF("OC_DT", 0);
+#if BOT
+        if (Env("OC_BOT") != "") { Tests.Go(Env("OC_BOT")); return; }
+#endif
+        while (!win.IsExiting && !Application.quit)
+        {
+            win.NewInputFrame(); NativeWindow.ProcessWindowEvents(false); if (Inp.toggle) { Inp.toggle = false; full = !full; PlayerPrefs.SetInt("oc_tam", full ? 1 : 0); PlayerPrefs.Save(); Mode(); } var fs = win.FramebufferSize; if (fs.X < 8 || fs.Y < 8 || win.WindowState == WindowState.Minimized) { System.Threading.Thread.Sleep(30); last = sw.Elapsed.TotalSeconds; Inp.Clear(); continue; } if (fs.X != W || fs.Y != H) Size();
+            double now = sw.Elapsed.TotalSeconds; float ud = (float)Math.Min(now - last, .1); last = now; if (fix > 0 && Game.I.mode != Game.Mode.Loading) ud = fix; if (Test) Script.Tick(ud); Step(ud, !Test || Script.Draw);
+        }
+        foreach (var m in Sim.monos.ToArray()) try { m.Quit(); } catch (Exception e) { Sim.Bad("exception: " + e); } if (Game.I != null && Game.I.mode == Game.Mode.Play && Game.P != null && !Game.P.dead && !Cine.Playing && Story.step >= 10 && !Game.P.InCombat) SaveData.Write(); PlayerPrefs.Save(); Sim.Log("kapandı, sorun: " + Sim.problems); win.IsVisible = false;
+    }
+    static void Credits() { foreach (var c in Canvas.All) Find(c.transform); static void Find(Transform t) { var x = t.GetComponent<UnityEngine.UI.Text>(); if (x is not null && x.text != null && x.text.StartsWith("Karakter modelleri:")) { x.text = x.text.Replace("Lisans metinleri: Assets/Overcharge/Lisanslar", "Kitaplıklar: .NET, OpenTK, GLFW, NVorbis, StbTrueTypeSharp\nLisans metinleri: " + Path.Combine(Sim.dir, "Lisanslar.txt")); x.fontSize = 23; x.lineSpacing = 1.25f; } foreach (var k in t.kids) Find(k); } try { var e = Pak.Find("ek/Lisanslar.txt"); if (e != null) File.WriteAllBytes(Path.Combine(Sim.dir, "Lisanslar.txt"), e.Read()); } catch (Exception) { } }
+}
+
+/// <summary>Self test driven by the OC_OTO variable: "bekle 3; tik Yeni oyun; tut w 2; foto a.png". Does nothing in normal play.</summary>
+public static partial class Script
+{
+    static List<string> cmd; static double wait; static readonly Dictionary<string, double> until = new Dictionary<string, double>(); static string shot; public static bool Full => shot != null || always; public static bool Draw => Full || warm > 0; public static bool Always => always; static bool always = Environment.GetEnvironmentVariable("OC_CIZ") != "0"; static int warm; static double start; static readonly Stopwatch sw = Stopwatch.StartNew();
+    public static void Tick(float ud)
+    {
+        cmd ??= Environment.GetEnvironmentVariable("OC_OTO").Split(';').Select(x => x.Trim()).Where(x => x != "").ToList(); foreach (var k in until.Keys.ToArray()) if (Sim.real >= until[k]) { until.Remove(k); Inp.held.Remove(k); } if (warm > 0) return; if (Sim.real < wait || shot != null) return; if (cmd.Count == 0) { Application.Quit(); return; } string c = cmd[0]; var a = c.Split(' '); string rest = c.Contains(' ') ? c.Substring(c.IndexOf(' ') + 1) : ""; float F(int i) => float.Parse(a[i], CultureInfo.InvariantCulture); var g = Game.I;
+        switch (a[0])
+        {
+            case "hazir": if (g.mode == Game.Mode.Loading || Gfx.Loading > 0) return; break; case "ara": if (Cine.Playing) return; break; case "bekle": wait = Sim.real + F(1); break; case "tut": foreach (var k in a[1].Split('+')) { Inp.Down(k); until[k] = Sim.real + F(2); } wait = Sim.real + F(2); break; case "bas": Inp.Down(a[1]); until[a[1]] = Sim.real + .05; break; case "yaz": Inp.typed += rest; break; case "tus": Inp.keys.Add((Enum.Parse<Keys>(a[1]), false, false)); if (Inp.map.TryGetValue(Enum.Parse<Keys>(a[1]), out var mn)) { Inp.Down(mn); until[mn] = Sim.real + .05; } break; case "bak": Inp.dx += F(1); Inp.dy += F(2); break;
+            case "tik": { foreach (var h in UiDraw.hits) { var t = h.g.GetComponentInChildren<UnityEngine.UI.Text>(); if (t != null && t.text.StartsWith(rest)) { Inp.mx = h.x + h.w / 2; Inp.my = App.H - h.y - h.h / 2; Inp.moved = true; Inp.Down("lmb"); until["lmb"] = Sim.real + .05; wait = Sim.real + .2; cmd.RemoveAt(0); start = 0; Sim.Log("tık: " + rest); return; } } if (start == 0) start = Sim.real; if (Sim.real - start < 8) { if (warm == 0) warm = 1; return; } Sim.Bad("warning: düğme yok: " + rest); start = 0; break; }
+            case "fare": Inp.mx = F(1); Inp.my = F(2); Inp.moved = true; break; case "adim": Story.Go((int)F(1)); break; case "git": Game.P.Teleport(City.Ground(new UnityEngine.Vector3(F(1), F(2), F(3))), F(4)); Cam.Snap(Game.P.t.position, F(4)); break; case "yon": Cam.yaw = F(1); Cam.pitch = F(2); break; case "karma": Karma.V = F(1); break; case "enerji": Game.P.energy = F(1); break; case "tanri": Game.God = true; break; case "kal": Settings.Quality = (int)F(1); break; case "npc": { var n = g.Pop.npcs.First(x => x.def.id == a[1]); g.OpenDialogue(n); break; }
+            case "bilgi": Sim.Log(Gfx.Mem()); Sim.Log($"mod {g.mode} adım {Story.step} yer {Game.P?.t.position} durum {Game.P?.state} enerji {Game.P?.energy:0} can {Game.P?.hp:0} ara {Cine.Playing} sayfa '{g.Menu.page}' llm {g.Llm.State} {g.Llm.Info} hedef '{Story.Objective}' ses tepe {Mixer.peak:0.00} duvar {sw.Elapsed.TotalSeconds:0.0}"); break; case "foto": shot = rest; warm = always ? 3 : 1; Gfx.Force = !always; break; case "cik": Application.Quit(); break; default: Sim.Bad("warning: komut? " + c); break;
+        }
+        cmd.RemoveAt(0);
+    }
+    public static void After() { if (warm > 0) warm--; if (shot == null || warm > 0) return; var b = Gfx.Grab(App.W, App.H); Png(shot, b, App.W, App.H); Sim.Log($"foto {shot} {sw.Elapsed.TotalSeconds:0.0}s {Gfx.Draws} çizim {Gfx.Batches} grup {Gfx.Tris / 1000}k üçgen {UiDraw.Quads} arayüz"); shot = null; }
+    public static void Png(string f, byte[] b, int w, int h)
+    {
+        var raw = new byte[(w * 3 + 1) * h]; for (int y = 0; y < h; y++) System.Buffer.BlockCopy(b, (h - 1 - y) * w * 3, raw, y * (w * 3 + 1) + 1, w * 3); using var ms = new MemoryStream(); using (var z = new ZLibStream(ms, CompressionLevel.Fastest, true)) z.Write(raw); using var o = File.Create(f); o.Write(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }); var tab = new uint[256]; for (uint i = 0; i < 256; i++) { uint c = i; for (int k = 0; k < 8; k++) c = (c & 1) != 0 ? 0xEDB88320 ^ c >> 1 : c >> 1; tab[i] = c; } void Ch(string t, byte[] d) { var x = Encoding.ASCII.GetBytes(t).Concat(d).ToArray(); uint c = 0xffffffff; foreach (byte q in x) c = tab[(c ^ q) & 255] ^ c >> 8; c ^= 0xffffffff; void I(uint v) => o.Write(new[] { (byte)(v >> 24), (byte)(v >> 16), (byte)(v >> 8), (byte)v }); I((uint)d.Length); o.Write(x); I(c); } byte[] B(int v) => new[] { (byte)(v >> 24), (byte)(v >> 16), (byte)(v >> 8), (byte)v }; Ch("IHDR", B(w).Concat(B(h)).Concat(new byte[] { 8, 2, 0, 0, 0 }).ToArray()); Ch("IDAT", ms.ToArray()); Ch("IEND", Array.Empty<byte>());
+    }
+}

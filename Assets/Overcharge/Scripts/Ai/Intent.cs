@@ -1,0 +1,30 @@
+using System.Text;
+using UnityEngine;
+
+namespace Overcharge
+{
+    /// <summary>Rough reading of a free Turkish sentence. Used when no model is running and as a sanity check when one is.</summary>
+    public class Intent
+    {
+        public float threat, bargain, kind, insult; public bool quest, bye, accept, refuse, greet, question; public string topic = ""; public int district = -1; public Obj? wants; public string raw, n;
+        public static string Norm(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return ""; var b = new StringBuilder(s.Length); foreach (char c0 in s) { char c = c0; switch (c) { case 'İ': case 'I': case 'ı': case 'î': c = 'i'; break; case 'Ş': case 'ş': c = 's'; break; case 'Ğ': case 'ğ': c = 'g'; break; case 'Ü': case 'ü': case 'û': c = 'u'; break; case 'Ö': case 'ö': c = 'o'; break; case 'Ç': case 'ç': c = 'c'; break; case 'â': c = 'a'; break; default: c = char.ToLowerInvariant(c); break; } if (c >= 'a' && c <= 'z' || c >= '0' && c <= '9') b.Append(c); else if (b.Length > 0 && b[b.Length - 1] != ' ') b.Append(' '); } return b.ToString().Trim();
+        }
+        // a leading space means "word starts with", so 'yak' does not fire inside 'ayakkabi'
+        static float Hit(string s, string[] k, float w) { float v = 0; s = " " + s + " "; foreach (var x in k) if (s.Contains(x)) v += w; return Mathf.Min(1, v); }
+        static readonly string[] Threat = { " oldur", " gebert", " yakar", " yakaca", " yakarim", " patlatir", " kizartir", " carpa", " carparim", " pisman", " tehdit", " son sans", " kemik", " kafani", " acitir", " bitiririm", " zorla", " sokerim", " konus yoksa", " yoksa ", " mahvede", " ezerim", " korkmali", " canini", " silerim", " kes sesini", " diz cok" }, Bargain = { " para", " odul", " karsilig", " pazarlik", " fazla", " iki kat", " anlas", " ne verirsin", " ne veriyorsun", " bedava", " ucret", " pay ", " payim", " borc", " teklif", " takas", " sart", " ne kazan", " artir", " yetmez", " az bu" }, Kind = { " tesekkur", " sag ol", " sagol", " eyvallah", " lutfen", " yardim ed", " merak etme", " guven", " soz veri", " koru", " iyi misin", " ozur", " kusura", " dost", " birlikte", " haklisin", " rica", " canim", " seviyor", " gecmis olsun", " yanindayim" }, Insult = { " aptal", " salak", " gerizek", " serefsiz", " korkak", " yalanci", " hain", " cahil", " defol", " siktir", " lan ", " moruk", " bunak", " pislik", " it ", " bok" };
+        static readonly string[] Quest = { " gorev", " is var", " is ver", " ne yapa", " ne lazim", " yardim ede", " yardim lazim", " nasil yardim", " iste ", " bir is", " isin var", " derdin", " sorun ne", " ne istiyor", " baska is", " yapilacak", " anlat bakalim", " hazirim" }, Bye = { " gorusuruz", " hosca kal", " hoscakal", " gidiyorum", " bay ", " bye", " sonra konus", " eyvallah gittim", " kactim", " kendine iyi bak" }, Yes = { " tamam", " kabul", " olur", " anlastik", " hallederim", " yaparim", " evet", " varim", " peki", " bana birak", " oldu bil", " giderim" }, No = { " hayir", " istemiyorum", " yapmam", " olmaz", " reddedi", " ugrasamam", " bosver", " gerek yok", " kabul etmiyorum", " yapamam" }, Hi = { " selam", " merhaba", " naber", " nasilsin", " iyi aksam", " kolay gelsin", " hey ", " ne haber", " gunaydin" }, Q = { " ne ", " kim", " nerede", " neden", " niye", " nasil", " kac ", " hangi", " mi ", " mu ", " biliyor mu", " anlat", " soyle" };
+        static readonly string[][] Topics = { new[] { "makara", " makara", " reis", " lider" }, new[] { "patlama", " patlama", " kaza", " santralde ne", " deney", " o gece" }, new[] { "cete", " cete", " kablocu", " harac" }, new[] { "rifat", " rifat", " sirket", " ege elektrik" }, new[] { "guc", " gucum", " gucler", " elektrikli", " bana ne oldu", " ellerim" }, new[] { "gecmis", " kendinden", " gecmis", " ailen", " sen kimsin", " hikaye", " hayatin" }, new[] { "sehir", " sehir", " mahalle", " bolge", " durum", " halk", " insanlar" }, new[] { "kivilcim", " kivilcim", " radyo" }, new[] { "selin", " selin", " doktor", " klinik" }, new[] { "derya", " derya", " kaptan" }, new[] { "zeki", " zeki", " usta" }, new[] { "tahsin", " tahsin", " komiser", " polis" }, new[] { "hatice", " hatice", " pazar" }, new[] { "cemo", " cemo" } };
+        public static Intent Read(string text)
+        {
+            var i = new Intent { raw = text ?? "", n = Norm(text) }; string s = i.n; i.threat = Hit(s, Threat, .55f); i.bargain = Hit(s, Bargain, .55f); i.kind = Hit(s, Kind, .5f); i.insult = Hit(s, Insult, .6f); i.quest = Hit(s, Quest, 1) > 0; i.bye = Hit(s, Bye, 1) > 0; i.accept = Hit(s, Yes, 1) > 0; i.refuse = Hit(s, No, 1) > 0; if (i.refuse) i.accept = false; i.greet = Hit(s, Hi, 1) > 0; i.question = (text ?? "").Contains("?") || Hit(s, Q, 1) > 0; int up = 0; foreach (char c in text ?? "") if (char.IsUpper(c)) up++; if (up > 8 && up > (text.Length * .6f)) i.threat = Mathf.Min(1, i.threat + .25f); foreach (var t in Topics) { for (int k = 1; k < t.Length; k++) if ((" " + s + " ").Contains(t[k])) { i.topic = t[0]; break; } if (i.topic != "") break; } i.district = Stage.District(text, -1); Obj o; if (i.quest && Stage.TryType(text.ToLowerInvariant(), out o)) i.wants = o; return i;
+        }
+        /// <summary>For radio answers typed by the player: +1 leans to the rescuer option, -1 to the destroyer option.</summary>
+        public float Lean(Twist w)
+        {
+            float v = kind * .8f - threat * .9f - insult * .5f; string s = " " + n + " "; foreach (var k in new[] { " kurtar", " koru", " yardim", " birak", " insanlar", " onar", " isik", " sivil", " reddedi", " dur ", " masum" }) if (s.Contains(k)) v += .5f; foreach (var k in new[] { " yak", " patlat", " umurumda", " hepsini", " para", " kabul", " bosver", " bana ne", " guc ", " intikam", " yik", " sat " }) if (s.Contains(k)) v -= .5f; v += Overlap(w.good.label) * .9f - Overlap(w.bad.label) * .9f; return v;
+        }
+        float Overlap(string label) { int c = 0; string s = " " + n; foreach (var p in Norm(label).Split(' ')) if (p.Length > 3 && s.Contains(" " + p.Substring(0, Mathf.Min(5, p.Length)))) c++; return Mathf.Min(1, c * .6f); }
+    }
+}

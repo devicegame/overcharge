@@ -1,0 +1,70 @@
+S Character 2000
+D _Tint C 1 1 1 1
+D _VeinCol C 0.4 1.6 3 1
+D _Bump V 1
+D _Cut V 0
+D _Skin V 0
+D _HasEmission V 0
+D _Veins V 0
+D _Flash V 0
+D _Dissolve V 0
+D _Rim V 1
+T _BaseMap white
+T _BumpMap bump
+T _SpecMap gray
+T _EmissionMap black
+P ForwardLit cull=Off zwrite=On ztest=LEqual blend=None
+P ShadowCaster cull=Off zwrite=On ztest=LEqual blend=None
+P DepthNormals cull=Off zwrite=On ztest=LEqual blend=None
+S City 2000
+D _Tint C 1 1 1 1
+D _Bump V 1
+D _SmoothMul V 1
+D _MetalMul V 1
+D _Macro V 0.35
+D _Wet V 0
+T _BaseMap white
+T _BumpMap bump
+T _MaskMap white
+T _NoiseMap gray
+P ForwardLit cull=Back zwrite=On ztest=LEqual blend=None
+P ShadowCaster cull=Back zwrite=On ztest=LEqual blend=None
+P DepthNormals cull=Back zwrite=On ztest=LEqual blend=None
+S Foliage 2450
+D _Tint C 1 1 1 1
+D _Cutoff V 0.45
+D _Wind V 0.06
+D _Trans V 0.6
+D _Stripes V 0
+T _BaseMap white
+P ForwardLit cull=Off zwrite=On ztest=LEqual blend=None
+P ShadowCaster cull=Off zwrite=On ztest=LEqual blend=None
+P DepthNormals cull=Off zwrite=On ztest=LEqual blend=None
+S Fx 3000
+D _Soft V 1
+D _Src V 1
+D _Dst V 1
+D _ZT V 4
+D _Lit V 0
+T _BaseMap white
+P Fx cull=Off zwrite=Off ztest=[_ZT] blend=[_Src]
+S Glow 2000
+D _Tint C 1 1 1 1
+D _Mode V 0
+D _Cutoff V 0.4
+T _BaseMap white
+P ForwardLit cull=Back zwrite=On ztest=LEqual blend=None
+P ShadowCaster cull=Back zwrite=On ztest=LEqual blend=None
+P DepthNormals cull=Back zwrite=On ztest=LEqual blend=None
+S Sky 1000
+P Main cull=Off zwrite=Off ztest=LEqual blend=None
+S Water 2900
+D _Deep C 0.010 0.065 0.105 1
+D _Shallow C 0.05 0.30 0.32 1
+T _BumpMap bump
+P Water cull=Off zwrite=On ztest=LEqual blend=One
+S Window 2000
+D _Tint C 1 1 1 1
+P ForwardLit cull=Back zwrite=On ztest=LEqual blend=None
+P ShadowCaster cull=Back zwrite=On ztest=LEqual blend=None
+P DepthNormals cull=Back zwrite=On ztest=LEqual blend=None
